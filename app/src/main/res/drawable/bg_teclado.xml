@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placa cinza do teclado (com a parte de baixo arredondada) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#DCDAD4" />
+    <stroke android:width="2dp" android:color="#BDB8AC" />
+    <corners
+        android:bottomLeftRadius="48dp"
+        android:bottomRightRadius="48dp"
+        android:topLeftRadius="10dp"
+        android:topRightRadius="10dp" />
+</shape>

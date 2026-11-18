@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#2B2D30"
+    android:fillViewport="true"
+    tools:context=".activity.MainActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Status da conexão com a API -->
+        <TextView
+            android:id="@+id/txt_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center"
+            android:text="Conectando..."
+            android:textColor="#FFC107" />
+
+        <!-- ===================== CORPO DO INVERSOR ===================== -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_inversor"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <!-- ========== 1. DISPLAY  +  2. LEDS ========== -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_display"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- LEDs de unidade: Hz, A, V -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <LinearLayout style="@style/LinhaLed">
+                            <View android:id="@+id/led_hz" style="@style/Led" />
+                            <TextView style="@style/TextoPainel" android:text="Hz" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/LinhaLed">
+                            <View android:id="@+id/led_a" style="@style/Led" />
+                            <TextView style="@style/TextoPainel" android:text="A" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/LinhaLed">
+                            <View android:id="@+id/led_v" style="@style/Led" />
+                            <TextView style="@style/TextoPainel" android:text="V" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Display de 7 segmentos -->
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:background="#0D0D0D"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp">
+
+                        <!-- "Fantasma" dos segmentos apagados, só para ficar parecido com o real -->
+                        <TextView
+                            style="@style/TextoDisplay"
+                            android:text="88888"
+                            android:textColor="#2A0A0A" />
+
+                        <TextView
+                            android:id="@+id/txt_display"
+                            style="@style/TextoDisplay"
+                            android:shadowColor="#FF0000"
+                            android:shadowRadius="12"
+                            android:textColor="#FF3B30"
+                            tools:text="P2" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- LEDs de baixo: RUN, LOCAL/REMOT, FWD/REV, TUNE/TC -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout style="@style/GrupoLedInferior">
+                        <TextView style="@style/TextoPainel" android:text="RUN" />
+                        <View android:id="@+id/led_run" style="@style/Led" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/GrupoLedInferior">
+                        <TextView style="@style/TextoPainel" android:text="LOCAL&#10;REMOT" />
+                        <View android:id="@+id/led_local" style="@style/Led" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/GrupoLedInferior">
+                        <TextView style="@style/TextoPainel" android:text="FWD&#10;REV" />
+                        <View android:id="@+id/led_fwd" style="@style/Led" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/GrupoLedInferior">
+                        <TextView style="@style/TextoPainel" android:text="TUNE&#10;TC" />
+                        <View android:id="@+id/led_tune" style="@style/Led" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ========== 3. TECLAS  +  4. POTENCIÔMETRO ========== -->
+            <!-- android:tag = posição do bit da tecla:
+                 [0 RUN, 1 STOP/RST, 2 PRG/ESC, 3 ^, 4 DATA/ENT, 5 QUICK/JOG, 6 v, 7 >>/SHIFT] -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_teclado"
+                android:orientation="vertical"
+                android:paddingBottom="28dp">
+
+                <!-- Linha 1: RUN | STOP/RST | Potenciômetro -->
+                <LinearLayout style="@style/LinhaTeclado">
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="0"
+                            android:text="RUN"
+                            android:textSize="14sp"
+                            app:backgroundTint="#2E9E44" />
+                    </FrameLayout>
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="1"
+                            android:text="STOP&#10;RST"
+                            app:backgroundTint="#E53935" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        style="@style/CelulaTeclado"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <!-- Área de toque do potenciômetro: gire o dedo em volta dele -->
+                        <FrameLayout
+                            android:id="@+id/area_potenciometro"
+                            android:layout_width="76dp"
+                            android:layout_height="76dp">
+
+                            <ImageView
+                                android:id="@+id/img_knob"
+                                android:layout_width="60dp"
+                                android:layout_height="60dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Potenciômetro"
+                                android:src="@drawable/knob" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/txt_potenciometro"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:text="0"
+                            android:textColor="#333333"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Linha 2: PRG/ESC | ^ | DATA/ENT -->
+                <LinearLayout style="@style/LinhaTeclado">
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="2"
+                            android:text="PRG&#10;ESC" />
+                    </FrameLayout>
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="3"
+                            android:text="▲"
+                            android:textSize="22sp" />
+                    </FrameLayout>
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="4"
+                            android:text="DATA&#10;ENT" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- Linha 3: QUICK/JOG | v | >>/SHIFT -->
+                <LinearLayout style="@style/LinhaTeclado">
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="5"
+                            android:text="QUICK&#10;JOG" />
+                    </FrameLayout>
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="6"
+                            android:text="▼"
+                            android:textSize="22sp" />
+                    </FrameLayout>
+
+                    <FrameLayout style="@style/CelulaTeclado">
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/BotaoIhm"
+                            android:onClick="onTecla"
+                            android:tag="7"
+                            android:text="&gt;&gt;&#10;SHIFT" />
+                    </FrameLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Etiqueta igual à do equipamento -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:background="#FFFFFF"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:text="220V  0.75KW"
+                android:textColor="#111111"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <!-- ========== 5 a 8. BORNES DE CONTROLE (embaixo da tampa) ========== -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_bornes"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="BORNES DE CONTROLE"
+                    android:textColor="#A5D6A7"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <!-- 5. Entradas digitais DI1..DI4 (app ESCREVE) -->
+                <LinearLayout style="@style/LinhaBorne">
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/sw_di1"
+                        style="@style/ChaveDi"
+                        android:text="DI1" />
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/sw_di2"
+                        style="@style/ChaveDi"
+                        android:text="DI2" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/LinhaBorne">
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/sw_di3"
+                        style="@style/ChaveDi"
+                        android:text="DI3" />
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/sw_di4"
+                        style="@style/ChaveDi"
+                        android:text="DI4" />
+                </LinearLayout>
+
+                <!-- 6. Saída digital DO (app LÊ) -->
+                <LinearLayout style="@style/LinhaBorne">
+                    <TextView style="@style/RotuloBorne" android:text="DO" />
+                    <View android:id="@+id/led_do" style="@style/Led" />
+                    <TextView
+                        android:id="@+id/txt_do"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Desligada"
+                        android:textColor="#FFFFFF" />
+                </LinearLayout>
+
+                <!-- 7. Saída analógica AO 0..4095 (app LÊ) -->
+                <LinearLayout style="@style/LinhaBorne">
+                    <TextView style="@style/RotuloBorne" android:text="AO" />
+                    <ProgressBar
+                        android:id="@+id/bar_ao"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:max="4095"
+                        android:progressTint="#FFC107" />
+                    <TextView android:id="@+id/txt_ao" style="@style/ValorBorne" android:text="0" />
+                </LinearLayout>
+
+                <!-- 8. Entrada analógica AI 0..255 (app ESCREVE) -->
+                <LinearLayout style="@style/LinhaBorne">
+                    <TextView style="@style/RotuloBorne" android:text="AI" />
+                    <SeekBar
+                        android:id="@+id/seek_ai"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:max="255"
+                        android:progressTint="#FFC107"
+                        android:thumbTint="#FFFFFF" />
+                    <TextView android:id="@+id/txt_ai" style="@style/ValorBorne" android:text="0" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
