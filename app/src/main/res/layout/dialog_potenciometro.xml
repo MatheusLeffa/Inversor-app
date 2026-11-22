@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_teclado"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Ajustar Potenciômetro"
+        android:textColor="#1E1E1E"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Gire o botão ou digite um valor (0 - 255)"
+        android:textColor="#555555"
+        android:textSize="13sp" />
+
+    <!-- Área de toque do potenciômetro maior no modal -->
+    <FrameLayout
+        android:id="@+id/modal_area_potenciometro"
+        android:layout_width="180dp"
+        android:layout_height="180dp"
+        android:layout_marginTop="12dp">
+
+        <ImageView
+            android:id="@+id/modal_img_knob"
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:layout_gravity="center"
+            android:contentDescription="Potenciômetro"
+            android:src="@drawable/knob" />
+    </FrameLayout>
+
+    <!-- Campo numérico para digitar 0..255 -->
+    <EditText
+        android:id="@+id/modal_edt_potenciometro"
+        android:layout_width="110dp"
+        android:layout_height="44dp"
+        android:layout_marginTop="8dp"
+        android:background="#FFFFFF"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:hint="0-255"
+        android:imeOptions="actionDone"
+        android:importantForAutofill="no"
+        android:inputType="number"
+        android:maxLength="3"
+        android:padding="6dp"
+        android:singleLine="true"
+        android:text="0"
+        android:textColor="#111111"
+        android:textColorHint="#888888"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <!-- Botões Cancelar e Salvar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cancelar_pot"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="Cancelar"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#757575"
+            app:cornerRadius="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_salvar_pot"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="Salvar"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#2E9E44"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
+
+</LinearLayout>

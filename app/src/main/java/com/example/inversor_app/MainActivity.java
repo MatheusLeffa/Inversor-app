@@ -2,12 +2,17 @@ package com.example.inversor_app;
 
 import android.annotation.SuppressLint;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
+import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
@@ -15,6 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.graphics.Insets;
@@ -35,12 +41,6 @@ public class MainActivity extends AppCompatActivity {
 
     // ===================== CONFIGURAÇÕES =====================
 
-    // De quanto em quanto tempo o app lê o inversor (GET)
-    private static final long INTERVALO_LEITURA_MS = 500;
-
-    // Quanto tempo a tecla fica "apertada" antes de mandar ela solta
-    private static final long TEMPO_TECLA_MS = 200;
-
     // O PDF diz que o POST tem 4 campos: {TECLAS;POT;DI;AI}
     // Mas o simulador do professor (GitHub) espera os 8 campos: {DISPLAY;LEDS;TECLAS;POT;DI;DO;AO;AI}
     // true = testando no simulador | false = inversor real
@@ -54,30 +54,21 @@ public class MainActivity extends AppCompatActivity {
     // ===================== ESTADO =====================
 
     private InversorApi api;
-    private final Handler handler = new Handler(Looper.getMainLooper());
     private EstadoInversor estado = new EstadoInversor(); // último valor lido no GET
     private boolean leituraEmAndamento = false;
-    private boolean controlesSincronizados = false;
     private boolean atualizandoControles = false;
     private int potenciometro = 0; // 0..255
+    private String ultimaTecla = TECLAS_SOLTAS;
 
     // ===================== VIEWS =====================
 
     private TextView txtStatus, txtDisplay, txtPotenciometro, txtDo, txtAo, txtAi;
+    private Button btnConfigIp, btnSync;
     private View ledHz, ledA, ledV, ledRun, ledLocal, ledFwd, ledTune, ledDo;
     private ImageView imgKnob;
     private ProgressBar barAo;
     private SeekBar seekAi;
     private SwitchCompat swDi1, swDi2, swDi3, swDi4;
-
-    // Repete a leitura (GET) a cada INTERVALO_LEITURA_MS
-    private final Runnable leituraPeriodica = new Runnable() {
-        @Override
-        public void run() {
-            lerInversor();
-            handler.postDelayed(this, INTERVALO_LEITURA_MS);
-        }
-    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -93,25 +84,19 @@ public class MainActivity extends AppCompatActivity {
         api = RetroFitClient.getInversorApi();
 
         ligarViews();
+        configurarIp();
         configurarPotenciometro();
         configurarBornes();
         atualizarKnob();
-    }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        handler.post(leituraPeriodica); // começa a ler quando a tela aparece
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        handler.removeCallbacks(leituraPeriodica); // para de ler quando sai da tela
+        // Faz o GET inicial apenas ao abrir o aplicativo
+        lerInversor();
     }
 
     private void ligarViews() {
         txtStatus = findViewById(R.id.txt_status);
+        btnSync = findViewById(R.id.btn_sync);
+        btnConfigIp = findViewById(R.id.btn_config_ip);
         txtDisplay = findViewById(R.id.txt_display);
         txtPotenciometro = findViewById(R.id.txt_potenciometro);
         txtDo = findViewById(R.id.txt_do);
@@ -137,6 +122,71 @@ public class MainActivity extends AppCompatActivity {
         swDi4 = findViewById(R.id.sw_di4);
     }
 
+    // ===================== CONFIGURAÇÃO DE IP =====================
+
+    private void configurarIp() {
+        String ipSalvo = getSharedPreferences("inversor_prefs", MODE_PRIVATE)
+                .getString("base_url", "http://10.0.2.2:8080");
+        aplicarNovoIp(ipSalvo, false);
+
+        btnConfigIp.setOnClickListener(v -> abrirModalIp());
+        btnSync.setOnClickListener(v -> {
+            leituraEmAndamento = false;
+            txtStatus.setText("Sincronizando...");
+            txtStatus.setTextColor(0xFFFFC107);
+            lerInversor();
+        });
+    }
+
+    private void abrirModalIp() {
+        EditText edtIp = new EditText(this);
+        edtIp.setSingleLine(true);
+        edtIp.setHint("Ex: 10.0.2.2:8080 ou 192.168.4.1");
+        String atual = RetroFitClient.getBaseUrl().replace("http://", "").replace("https://", "");
+        edtIp.setText(atual);
+        edtIp.setSelection(edtIp.getText().length());
+
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        edtIp.setPadding(pad, pad, pad, pad);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Endereço IP do Inversor")
+                .setMessage("Digite o IP e porta da API (ex: 10.0.2.2:8080 para emulador):")
+                .setView(edtIp)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Salvar", (dialog, which) -> {
+                    String digitado = edtIp.getText().toString().trim();
+                    if (!digitado.isEmpty()) {
+                        aplicarNovoIp(digitado, true);
+                    }
+                })
+                .show();
+    }
+
+    private void aplicarNovoIp(String novoIp, boolean reconectarAgora) {
+        try {
+            RetroFitClient.setBaseUrl(novoIp);
+            api = RetroFitClient.getInversorApi();
+            String urlFormatada = RetroFitClient.getBaseUrl();
+            getSharedPreferences("inversor_prefs", MODE_PRIVATE)
+                    .edit()
+                    .putString("base_url", urlFormatada)
+                    .apply();
+
+            String exibicao = urlFormatada.replace("http://", "").replace("https://", "");
+            btnConfigIp.setText("IP: " + exibicao);
+
+            if (reconectarAgora) {
+                leituraEmAndamento = false;
+                txtStatus.setText("Conectando...");
+                txtStatus.setTextColor(0xFFFFC107);
+                lerInversor();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Endereço IP inválido", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     // ===================== 3. TECLAS =====================
 
     // Chamado pelo android:onClick dos 8 botões. A posição do bit vem do android:tag.
@@ -147,38 +197,112 @@ public class MainActivity extends AppCompatActivity {
 
         char[] bits = TECLAS_SOLTAS.toCharArray();
         bits[posicao] = '1'; // só 1 tecla por vez
+        ultimaTecla = new String(bits);
 
-        // "Aperta" a tecla e, quando o inversor responder, "solta" ela
-        enviar(new String(bits), this::soltarTecla);
-    }
-
-    private void soltarTecla() {
-        handler.postDelayed(() -> enviar(TECLAS_SOLTAS, null), TEMPO_TECLA_MS);
+        // Envia apenas 1 vez o POST com a tecla pressionada
+        enviar(ultimaTecla);
     }
 
     // ===================== 4. POTENCIÔMETRO =====================
 
-    @SuppressLint("ClickableViewAccessibility")
     private void configurarPotenciometro() {
         View area = findViewById(R.id.area_potenciometro);
-        area.setOnTouchListener((v, event) -> {
-            // Não deixa a tela rolar enquanto gira o botão
+        area.setOnClickListener(v -> abrirModalPotenciometro());
+        txtPotenciometro.setOnClickListener(v -> abrirModalPotenciometro());
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void abrirModalPotenciometro() {
+        View viewModal = LayoutInflater.from(this).inflate(R.layout.dialog_potenciometro, null);
+        View areaModal = viewModal.findViewById(R.id.modal_area_potenciometro);
+        ImageView imgKnobModal = viewModal.findViewById(R.id.modal_img_knob);
+        EditText edtPotModal = viewModal.findViewById(R.id.modal_edt_potenciometro);
+        Button btnCancelar = viewModal.findViewById(R.id.btn_cancelar_pot);
+        Button btnSalvar = viewModal.findViewById(R.id.btn_salvar_pot);
+
+        final int[] valorTemp = {potenciometro};
+        final boolean[] atualizandoInterno = {false};
+
+        // Inicializa o modal com o valor atual do potenciômetro
+        imgKnobModal.setRotation(-135 + valorTemp[0] * 270f / 255);
+        edtPotModal.setText(String.valueOf(valorTemp[0]));
+        edtPotModal.setSelection(edtPotModal.getText().length());
+
+        // Permite girar o potenciômetro maior com o dedo no modal
+        areaModal.setOnTouchListener((v, event) -> {
             v.getParent().requestDisallowInterceptTouchEvent(true);
 
-            // Ângulo do dedo em volta do centro: 0° = cima, +90° = direita, -90° = esquerda
             float dx = event.getX() - v.getWidth() / 2f;
             float dy = v.getHeight() / 2f - event.getY();
             double angulo = Math.toDegrees(Math.atan2(dx, dy));
-            angulo = Math.max(-135, Math.min(135, angulo)); // o botão gira 270°
+            angulo = Math.max(-135, Math.min(135, angulo));
 
-            potenciometro = (int) Math.round((angulo + 135) / 270.0 * 255);
-            atualizarKnob();
+            valorTemp[0] = (int) Math.round((angulo + 135) / 270.0 * 255);
+            imgKnobModal.setRotation(-135 + valorTemp[0] * 270f / 255);
 
-            if (event.getAction() == MotionEvent.ACTION_UP) {
-                enviar(TECLAS_SOLTAS, null); // só manda quando solta o dedo
-            }
+            atualizandoInterno[0] = true;
+            edtPotModal.setText(String.valueOf(valorTemp[0]));
+            edtPotModal.setSelection(edtPotModal.getText().length());
+            atualizandoInterno[0] = false;
             return true;
         });
+
+        // Permite digitar o número (0..255) e gira o potenciômetro do modal em tempo real
+        edtPotModal.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (atualizandoInterno[0]) {
+                    return;
+                }
+                String texto = s.toString().trim();
+                if (texto.isEmpty()) {
+                    valorTemp[0] = 0;
+                    imgKnobModal.setRotation(-135f);
+                    return;
+                }
+                try {
+                    int digitado = Integer.parseInt(texto);
+                    if (digitado > 255) {
+                        digitado = 255;
+                        atualizandoInterno[0] = true;
+                        edtPotModal.setText("255");
+                        edtPotModal.setSelection(edtPotModal.getText().length());
+                        atualizandoInterno[0] = false;
+                    } else if (digitado < 0) {
+                        digitado = 0;
+                    }
+                    valorTemp[0] = digitado;
+                    imgKnobModal.setRotation(-135 + valorTemp[0] * 270f / 255);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(viewModal)
+                .setCancelable(true)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        btnCancelar.setOnClickListener(v -> dialog.dismiss());
+
+        btnSalvar.setOnClickListener(v -> {
+            potenciometro = valorTemp[0];
+            atualizarKnob();
+            enviar(ultimaTecla);
+            dialog.dismiss();
+        });
+
+        dialog.show();
     }
 
     private void atualizarKnob() {
@@ -193,7 +317,7 @@ public class MainActivity extends AppCompatActivity {
         for (SwitchCompat chave : chaves) {
             chave.setOnCheckedChangeListener((botao, ligado) -> {
                 if (!atualizandoControles) {
-                    enviar(TECLAS_SOLTAS, null);
+                    enviar(ultimaTecla);
                 }
             });
         }
@@ -209,9 +333,47 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                enviar(TECLAS_SOLTAS, null); // só manda quando solta o dedo
+                enviar(ultimaTecla); // só manda quando solta o dedo
             }
         });
+
+        // Permite clicar no valor de AI para digitar um número exato (0..255)
+        txtAi.setOnClickListener(v -> abrirModalAi());
+    }
+
+    private void abrirModalAi() {
+        EditText edtAi = new EditText(this);
+        edtAi.setSingleLine(true);
+        edtAi.setInputType(InputType.TYPE_CLASS_NUMBER);
+        edtAi.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
+        edtAi.setHint("0 - 255");
+        edtAi.setText(String.valueOf(seekAi.getProgress()));
+        edtAi.setSelection(edtAi.getText().length());
+
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        edtAi.setPadding(pad, pad, pad, pad);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Entrada Analógica (AI)")
+                .setMessage("Digite um valor entre 0 e 255:")
+                .setView(edtAi)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Salvar", (dialog, which) -> {
+                    String texto = edtAi.getText().toString().trim();
+                    int valor = 0;
+                    if (!texto.isEmpty()) {
+                        try {
+                            valor = Math.max(0, Math.min(255, Integer.parseInt(texto)));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                    atualizandoControles = true;
+                    seekAi.setProgress(valor);
+                    txtAi.setText(String.valueOf(valor));
+                    atualizandoControles = false;
+                    enviar(ultimaTecla);
+                })
+                .show();
     }
 
     private String entradasDigitais() {
@@ -237,7 +399,7 @@ public class MainActivity extends AppCompatActivity {
         return "{" + teclas + ";" + potenciometro + ";" + entradasDigitais() + ";" + ai + "}";
     }
 
-    private void enviar(String teclas, Runnable depoisDeEnviar) {
+    private void enviar(String teclas) {
         String corpo = montarCorpo(teclas);
         Log.i(TAG, "POST " + corpo);
 
@@ -246,9 +408,6 @@ public class MainActivity extends AppCompatActivity {
             public void onResponse(Call<Void> call, Response<Void> response) {
                 if (response.isSuccessful()) {
                     lerInversor(); // atualiza o visor logo depois do comando
-                    if (depoisDeEnviar != null) {
-                        depoisDeEnviar.run();
-                    }
                 } else {
                     Log.e(TAG, "POST recusado: " + response.code());
                     Toast.makeText(MainActivity.this,
@@ -303,8 +462,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void atualizarTela() {
-        // 1. Display
-        txtDisplay.setText(estado.getDisplay());
+        // 1. Display (substitui espaços por '!' na fonte DSEG14 para manter alinhamento dos dígitos)
+        String textoDisplay = estado.getDisplay() != null ? estado.getDisplay() : "";
+        txtDisplay.setText(textoDisplay);
 
         // 2. LEDs: [Hz, A, V, RUN, LOCAL/REMOT, FWD/REV, TUNE/TC]
         String leds = estado.getLeds();
@@ -325,10 +485,8 @@ public class MainActivity extends AppCompatActivity {
         barAo.setProgress(estado.getSaidaAnalogica());
         txtAo.setText(String.valueOf(estado.getSaidaAnalogica()));
 
-        // Na 1ª leitura, coloca nos controles os valores que já estão no inversor
-        if (!controlesSincronizados) {
-            sincronizarControles();
-        }
+        // Atualiza os controles com os valores vindos do GET
+        sincronizarControles();
     }
 
     private void sincronizarControles() {
@@ -344,9 +502,9 @@ public class MainActivity extends AppCompatActivity {
         swDi4.setChecked(bitLigado(di, 3));
 
         seekAi.setProgress(estado.getEntradaAnalogica());
+        ultimaTecla = estado.getTeclas();
 
         atualizandoControles = false;
-        controlesSincronizados = true;
     }
 
     private void acenderLed(View led, String bits, int posicao) {

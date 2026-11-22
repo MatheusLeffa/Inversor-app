@@ -15,15 +15,58 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Status da conexão com a API -->
-        <TextView
-            android:id="@+id/txt_status"
+        <!-- Status da conexão com a API e botão para configurar IP -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:gravity="center"
-            android:text="Conectando..."
-            android:textColor="#FFC107" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/txt_status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Conectando..."
+                android:textColor="#FFC107" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_sync"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="Sync"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                app:backgroundTint="#2E9E44"
+                app:cornerRadius="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_config_ip"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="IP: 10.0.2.2:8080"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                app:backgroundTint="#3C3F41"
+                app:cornerRadius="8dp"
+                app:strokeColor="#666666"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
 
         <!-- ===================== CORPO DO INVERSOR ===================== -->
         <LinearLayout
@@ -75,23 +118,27 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:background="#0D0D0D"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp">
-
-                        <!-- "Fantasma" dos segmentos apagados, só para ficar parecido com o real -->
-                        <TextView
-                            style="@style/TextoDisplay"
-                            android:text="88888"
-                            android:textColor="#2A0A0A" />
+                        android:background="@drawable/bg_visor_7seg"
+                        android:minHeight="68dp"
+                        android:paddingStart="14dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="10dp">
 
                         <TextView
                             android:id="@+id/txt_display"
                             style="@style/TextoDisplay"
-                            android:shadowColor="#FF0000"
-                            android:shadowRadius="12"
-                            android:textColor="#FF3B30"
-                            tools:text="P2" />
+                            android:layout_height="48dp"
+                            android:layout_gravity="center_vertical"
+                            android:shadowColor="#FF1A1A"
+                            android:shadowDx="0"
+                            android:shadowDy="0"
+                            android:shadowRadius="16"
+                            android:textColor="#FF2A1F"
+                            app:autoSizeMaxTextSize="36sp"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="1sp"
+                            app:autoSizeTextType="uniform" />
                     </FrameLayout>
                 </LinearLayout>
 
@@ -162,11 +209,13 @@
                         android:gravity="center_horizontal"
                         android:orientation="vertical">
 
-                        <!-- Área de toque do potenciômetro: gire o dedo em volta dele -->
+                        <!-- Área clicável do potenciômetro: abre o modal de ajuste -->
                         <FrameLayout
                             android:id="@+id/area_potenciometro"
                             android:layout_width="76dp"
-                            android:layout_height="76dp">
+                            android:layout_height="76dp"
+                            android:clickable="true"
+                            android:focusable="true">
 
                             <ImageView
                                 android:id="@+id/img_knob"
@@ -340,7 +389,18 @@
                         android:max="255"
                         android:progressTint="#FFC107"
                         android:thumbTint="#FFFFFF" />
-                    <TextView android:id="@+id/txt_ai" style="@style/ValorBorne" android:text="0" />
+                    <TextView
+                        android:id="@+id/txt_ai"
+                        style="@style/ValorBorne"
+                        android:background="#FFFFFF"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="0"
+                        android:textColor="#111111"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
